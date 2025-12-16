@@ -33,6 +33,11 @@ class ViewBlockerService : BaseBlockingService() {
         if (!isDelayOver(lastEventTimeStamp, 2000)) {
             return
         }
+
+        if (isAppGloballyWhitelisted(event?.packageName?.toString())) {
+            return
+        }
+
         val rootNode: AccessibilityNodeInfo? = rootInActiveWindow
 
         handleViewBlockerResult(rootNode?.let {
@@ -67,6 +72,7 @@ class ViewBlockerService : BaseBlockingService() {
             if (intent == null) return
             when (intent.action) {
                 INTENT_ACTION_REFRESH_VIEW_BLOCKER -> setupBlocker()
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
 
                 INTENT_ACTION_REFRESH_VIEW_BLOCKER_COOLDOWN -> {
                     val interval = intent.getIntExtra("selected_time", warningScreenConfig.timeInterval)
@@ -99,6 +105,7 @@ class ViewBlockerService : BaseBlockingService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         setupBlocker()
+        loadGlobalWhitelist()
         val info = AccessibilityServiceInfo().apply {
             eventTypes =
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
@@ -111,6 +118,7 @@ class ViewBlockerService : BaseBlockingService() {
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_VIEW_BLOCKER)
             addAction(INTENT_ACTION_REFRESH_VIEW_BLOCKER_COOLDOWN)
+            addAction(INTENT_ACTION_REFRESH_GLOBAL_WHITELIST)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(refreshReceiver, filter, RECEIVER_EXPORTED)

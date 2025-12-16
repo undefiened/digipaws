@@ -67,6 +67,11 @@ class AppBlockerService : BaseBlockingService() {
         lastPackage = packageName
         Log.d("AppBlockerService", "Switched to app $packageName")
 
+        if (isAppGloballyWhitelisted(packageName)) {
+            Log.d("AppBlockerService", "App $packageName is globally whitelisted, skipping")
+            return
+        }
+
         val focusModeResult = focusModeBlocker.doesAppNeedToBeBlocked(packageName)
         if (focusModeResult.isBlocked) {
             handleFocusModeBlockerResult(focusModeResult)
@@ -123,11 +128,13 @@ class AppBlockerService : BaseBlockingService() {
         super.onServiceConnected()
         setupAppBlocker()
         setupFocusMode()
+        loadGlobalWhitelist()
 
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_FOCUS_MODE)
             addAction(INTENT_ACTION_REFRESH_APP_BLOCKER)
             addAction(INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN)
+            addAction(INTENT_ACTION_REFRESH_GLOBAL_WHITELIST)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(refreshReceiver, filter, RECEIVER_EXPORTED)
@@ -143,6 +150,7 @@ class AppBlockerService : BaseBlockingService() {
             when (intent.action) {
                 INTENT_ACTION_REFRESH_FOCUS_MODE -> setupFocusMode()
                 INTENT_ACTION_REFRESH_APP_BLOCKER -> setupAppBlocker()
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
                 INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN -> {
                     val interval =
                         intent.getIntExtra("selected_time", appBlockerWarning.timeInterval)

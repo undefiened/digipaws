@@ -46,6 +46,7 @@ import nethical.digipaws.databinding.DialogPermissionInfoBinding
 import nethical.digipaws.databinding.DialogRemoveAntiUninstallBinding
 import nethical.digipaws.receivers.AdminReceiver
 import nethical.digipaws.services.AppBlockerService
+import nethical.digipaws.services.BaseBlockingService
 import nethical.digipaws.services.GeneralFeaturesService
 import nethical.digipaws.services.KeywordBlockerService
 import nethical.digipaws.services.UsageTrackingService
@@ -93,6 +94,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var directoryPicker: ActivityResultLauncher<Intent>
 
+    private lateinit var selectGlobalWhitelistApps: ActivityResultLauncher<Intent>
 
     private val savedPreferencesLoader = SavedPreferencesLoader(this)
     private lateinit var options: ActivityOptionsCompat
@@ -243,6 +245,17 @@ class MainActivity : AppCompatActivity() {
         addAutoFocusHoursActivity =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
                 sendRefreshRequest(AppBlockerService.INTENT_ACTION_REFRESH_FOCUS_MODE)
+            }
+
+        selectGlobalWhitelistApps =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                if (result.resultCode == RESULT_OK) {
+                    val selectedApps = result.data?.getStringArrayListExtra("SELECTED_APPS")
+                    selectedApps?.let {
+                        savedPreferencesLoader.saveGlobalWhitelistApps(it.toSet())
+                        sendRefreshRequest(BaseBlockingService.INTENT_ACTION_REFRESH_GLOBAL_WHITELIST)
+                    }
+                }
             }
         // Register the directory picker
         directoryPicker = ZipUtils.registerDirectoryPicker(this) { directoryUri ->
@@ -496,6 +509,15 @@ class MainActivity : AppCompatActivity() {
                 .setMessage(getString(R.string.this_option_has_the_ability_to_block_youtube_shorts_and_instagram_reels_while_allowing_access_to_other_app_features))
                 .setPositiveButton(getString(R.string.ok), null)
                 .show()
+        }
+
+        binding.selectWhitelistedApps.setOnClickListener {
+            val intent = Intent(this, SelectAppsActivity::class.java)
+            intent.putStringArrayListExtra(
+                "PRE_SELECTED_APPS",
+                ArrayList(savedPreferencesLoader.loadGlobalWhitelistApps())
+            )
+            selectGlobalWhitelistApps.launch(intent, options)
         }
 
         binding.btnBackup.setOnClickListener {

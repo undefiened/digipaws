@@ -322,4 +322,16 @@ class SavedPreferencesLoader(private val context: Context) {
             context.getSharedPreferences("grayscale", Context.MODE_PRIVATE)
         sharedPreferences.edit().putStringSet("apps", apps).apply()
     }
+
+    fun loadGlobalWhitelistApps(): Set<String> {
+        val sharedPreferences =
+            context.getSharedPreferences("global_whitelist", Context.MODE_PRIVATE)
+        return sharedPreferences.getStringSet("apps", emptySet()) ?: emptySet()
+    }
+
+    fun saveGlobalWhitelistApps(apps: Set<String>) {
+        val sharedPreferences =
+            context.getSharedPreferences("global_whitelist", Context.MODE_PRIVATE)
+        sharedPreferences.edit().putStringSet("apps", apps).apply()
+    }
 }

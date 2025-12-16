@@ -102,6 +102,7 @@ class UsageTrackingService : BaseBlockingService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 INTENT_ACTION_REFRESH_USAGE_TRACKER -> setupTracker()
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
             }
         }
     }
@@ -123,6 +124,7 @@ class UsageTrackingService : BaseBlockingService() {
 
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_USAGE_TRACKER)
+            addAction(INTENT_ACTION_REFRESH_GLOBAL_WHITELIST)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(refreshReceiver, filter, RECEIVER_EXPORTED)
@@ -131,6 +133,7 @@ class UsageTrackingService : BaseBlockingService() {
         }
 
         setupTracker()
+        loadGlobalWhitelist()
 
         attentionSpanDataList = savedPreferencesLoader.loadUsageHoursAttentionSpanData()
         reelCountData = savedPreferencesLoader.getReelsScrolled()
@@ -228,6 +231,13 @@ class UsageTrackingService : BaseBlockingService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+
+        if (isAppGloballyWhitelisted(event?.packageName?.toString())) {
+            if (usageStatOverlayManager.isOverlayVisible) {
+                usageStatOverlayManager.removeOverlay()
+            }
+            return
+        }
 
         if(displayOverlayApps.contains(
                 event?.packageName

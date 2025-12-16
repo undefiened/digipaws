@@ -13,10 +13,24 @@ open class BaseBlockingService : AccessibilityService() {
     var lastBackPressTimeStamp: Long =
         SystemClock.uptimeMillis() // prevents repetitive global actions
 
+    var globalWhitelistApps: HashSet<String> = hashSetOf()
+
+    companion object {
+        const val INTENT_ACTION_REFRESH_GLOBAL_WHITELIST = "nethical.digipaws.refresh.global_whitelist"
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     }
 
     override fun onInterrupt() {
+    }
+
+    fun loadGlobalWhitelist() {
+        globalWhitelistApps = savedPreferencesLoader.loadGlobalWhitelistApps().toHashSet()
+    }
+
+    fun isAppGloballyWhitelisted(packageName: String?): Boolean {
+        return packageName != null && globalWhitelistApps.contains(packageName)
     }
 
     private fun isDelayOver(): Boolean {

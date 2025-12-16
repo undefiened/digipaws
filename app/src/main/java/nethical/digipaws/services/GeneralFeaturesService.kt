@@ -31,15 +31,23 @@ class GeneralFeaturesService : BaseBlockingService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         super.onAccessibilityEvent(event)
 
+        val packageName = event?.packageName?.toString()
+
+        if (isAppGloballyWhitelisted(packageName)) {
+            // For whitelisted apps, disable grayscale if it's active
+            grayscaleControl.disableGrayscale()
+            return
+        }
+
         if (isAntiUninstallOn) {
-            if (event?.packageName == "com.android.settings") {
+            if (packageName == "com.android.settings") {
                 traverseNodesForKeywords(rootInActiveWindow)
             }
         }
 
         try {
             if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                val currentPackageName = event.packageName?.toString()
+                val currentPackageName = packageName
                 // Check if the app has changed
                 if (currentPackageName != null && currentPackageName != lastPackageName) {
                     lastPackageName = currentPackageName // Update the last package name
@@ -77,6 +85,7 @@ class GeneralFeaturesService : BaseBlockingService() {
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_ANTI_UNINSTALL)
             addAction(INTENT_ACTION_REFRESH_GRAYSCALE)
+            addAction(INTENT_ACTION_REFRESH_GLOBAL_WHITELIST)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(refreshReceiver, filter, RECEIVER_EXPORTED)
@@ -85,6 +94,7 @@ class GeneralFeaturesService : BaseBlockingService() {
         }
         setupAntiUninstall()
         setupGrayscale()
+        loadGlobalWhitelist()
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {
@@ -94,6 +104,7 @@ class GeneralFeaturesService : BaseBlockingService() {
                 when (intent.action) {
                     INTENT_ACTION_REFRESH_ANTI_UNINSTALL -> setupAntiUninstall()
                     INTENT_ACTION_REFRESH_GRAYSCALE -> setupGrayscale()
+                    INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
                 }
             }
         }

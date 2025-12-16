@@ -37,7 +37,7 @@ class KeywordBlockerService : BaseBlockingService() {
                 refreshCooldown
             ) || event == null || event.packageName == "nethical.digipaws" || KbIgnoredApps.contains(
                 event.packageName
-            )
+            ) || isAppGloballyWhitelisted(event.packageName?.toString())
         ) {
             return
         }
@@ -57,10 +57,12 @@ class KeywordBlockerService : BaseBlockingService() {
         super.onServiceConnected()
         setupBlockedWords()
         setupConfig()
+        loadGlobalWhitelist()
 
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_BLOCKED_KEYWORD_LIST)
             addAction(INTENT_ACTION_REFRESH_CONFIG)
+            addAction(INTENT_ACTION_REFRESH_GLOBAL_WHITELIST)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(refreshReceiver, filter, RECEIVER_EXPORTED)
@@ -75,6 +77,7 @@ class KeywordBlockerService : BaseBlockingService() {
             when (intent?.action) {
                 INTENT_ACTION_REFRESH_BLOCKED_KEYWORD_LIST -> setupBlockedWords()
                 INTENT_ACTION_REFRESH_CONFIG -> setupConfig()
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
             }
         }
     }
