@@ -104,6 +104,7 @@ class ViewBlockerService : BaseBlockingService() {
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
             flags = AccessibilityServiceInfo.DEFAULT
+            packageNames = arrayOf("com.instagram.android")
 
         }
         serviceInfo = info
