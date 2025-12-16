@@ -72,7 +72,10 @@ class ViewBlockerService : BaseBlockingService() {
             if (intent == null) return
             when (intent.action) {
                 INTENT_ACTION_REFRESH_VIEW_BLOCKER -> setupBlocker()
-                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> {
+                    loadGlobalWhitelist()
+                    updatePackageFilter()
+                }
 
                 INTENT_ACTION_REFRESH_VIEW_BLOCKER_COOLDOWN -> {
                     val interval = intent.getIntExtra("selected_time", warningScreenConfig.timeInterval)
@@ -114,6 +117,7 @@ class ViewBlockerService : BaseBlockingService() {
 
         }
         serviceInfo = info
+        updatePackageFilter()
 
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_VIEW_BLOCKER)
@@ -132,5 +136,16 @@ class ViewBlockerService : BaseBlockingService() {
         unregisterReceiver(refreshReceiver)
     }
 
+    override fun getPackagesToMonitor(): Set<String> {
+        // ViewBlocker only needs to monitor specific social media apps with reels/shorts
+        return setOf(
+            "com.instagram.android",
+            "com.ss.android.ugc.trill",
+            "com.zhiliaoapp.musically",
+            "com.ss.android.ugc.aweme",
+            "com.google.android.youtube",
+            "app.revanced.android.youtube"
+        )
+    }
 
 }

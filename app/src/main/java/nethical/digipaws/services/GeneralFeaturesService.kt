@@ -95,6 +95,7 @@ class GeneralFeaturesService : BaseBlockingService() {
         setupAntiUninstall()
         setupGrayscale()
         loadGlobalWhitelist()
+        updatePackageFilter()
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {
@@ -103,8 +104,14 @@ class GeneralFeaturesService : BaseBlockingService() {
             if (intent != null) {
                 when (intent.action) {
                     INTENT_ACTION_REFRESH_ANTI_UNINSTALL -> setupAntiUninstall()
-                    INTENT_ACTION_REFRESH_GRAYSCALE -> setupGrayscale()
-                    INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
+                    INTENT_ACTION_REFRESH_GRAYSCALE -> {
+                        setupGrayscale()
+                        updatePackageFilter()
+                    }
+                    INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> {
+                        loadGlobalWhitelist()
+                        updatePackageFilter()
+                    }
                 }
             }
         }
@@ -144,5 +151,27 @@ class GeneralFeaturesService : BaseBlockingService() {
             val childNode = node.getChild(i)
             traverseNodesForKeywords(childNode)
         }
+    }
+
+    override fun getPackagesToMonitor(): Set<String>? {
+        // For grayscale "all except selected" mode, we need to monitor all apps
+        if (grayScaleMode == Constants.GRAYSCALE_MODE_ALL_EXCEPT_SELECTED) {
+            return null // Monitor all apps
+        }
+
+        val appsToMonitor = mutableSetOf<String>()
+
+        // Always monitor settings app for anti-uninstall
+        if (isAntiUninstallOn) {
+            appsToMonitor.add("com.android.settings")
+        }
+
+        // Add grayscale apps (only in "only selected" mode)
+        if (grayScaleMode == Constants.GRAYSCALE_MODE_ONLY_SELECTED) {
+            appsToMonitor.addAll(selectedGrayScaleApps)
+        }
+
+        // If no apps to monitor, return null to monitor all
+        return if (appsToMonitor.isEmpty()) null else appsToMonitor
     }
 }

@@ -129,6 +129,7 @@ class AppBlockerService : BaseBlockingService() {
         setupAppBlocker()
         setupFocusMode()
         loadGlobalWhitelist()
+        updatePackageFilter()
 
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_FOCUS_MODE)
@@ -148,9 +149,18 @@ class AppBlockerService : BaseBlockingService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent == null) return
             when (intent.action) {
-                INTENT_ACTION_REFRESH_FOCUS_MODE -> setupFocusMode()
-                INTENT_ACTION_REFRESH_APP_BLOCKER -> setupAppBlocker()
-                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
+                INTENT_ACTION_REFRESH_FOCUS_MODE -> {
+                    setupFocusMode()
+                    updatePackageFilter()
+                }
+                INTENT_ACTION_REFRESH_APP_BLOCKER -> {
+                    setupAppBlocker()
+                    updatePackageFilter()
+                }
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> {
+                    loadGlobalWhitelist()
+                    updatePackageFilter()
+                }
                 INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN -> {
                     val interval =
                         intent.getIntExtra("selected_time", appBlockerWarning.timeInterval)
@@ -229,6 +239,30 @@ class AppBlockerService : BaseBlockingService() {
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(refreshReceiver)
+    }
+
+    override fun getPackagesToMonitor(): Set<String>? {
+        val packagesToMonitor = mutableSetOf<String>()
+
+        // Add blocked apps
+        packagesToMonitor.addAll(appBlocker.blockedAppsList)
+
+        // Add focus mode apps (depending on mode type)
+        if (focusModeBlocker.focusModeData.isTurnedOn) {
+            when (focusModeBlocker.focusModeData.modeType) {
+                Constants.FOCUS_MODE_BLOCK_SELECTED -> {
+                    // Only monitor the selected apps
+                    packagesToMonitor.addAll(focusModeBlocker.focusModeData.selectedApps)
+                }
+                Constants.FOCUS_MODE_BLOCK_ALL_EX_SELECTED -> {
+                    // In this mode we need to monitor all apps, so return null
+                    return null
+                }
+            }
+        }
+
+        // If no packages to monitor, return null to allow all (for detection)
+        return if (packagesToMonitor.isEmpty()) null else packagesToMonitor
     }
 
 }

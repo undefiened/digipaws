@@ -101,8 +101,14 @@ class UsageTrackingService : BaseBlockingService() {
     private val refreshReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                INTENT_ACTION_REFRESH_USAGE_TRACKER -> setupTracker()
-                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
+                INTENT_ACTION_REFRESH_USAGE_TRACKER -> {
+                    setupTracker()
+                    updatePackageFilter()
+                }
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> {
+                    loadGlobalWhitelist()
+                    updatePackageFilter()
+                }
             }
         }
     }
@@ -134,6 +140,7 @@ class UsageTrackingService : BaseBlockingService() {
 
         setupTracker()
         loadGlobalWhitelist()
+        updatePackageFilter()
 
         attentionSpanDataList = savedPreferencesLoader.loadUsageHoursAttentionSpanData()
         reelCountData = savedPreferencesLoader.getReelsScrolled()
@@ -426,6 +433,19 @@ class UsageTrackingService : BaseBlockingService() {
         super.onDestroy()
         unregisterReceiver(screenReceiver)
         stopTimeTracking()
+    }
+
+    override fun getPackagesToMonitor(): Set<String> {
+        // UsageTracker monitors social media apps for tracking + overlay apps
+        val appsToMonitor = mutableSetOf<String>()
+
+        // Add supported tracking apps (social media with reels/shorts)
+        appsToMonitor.addAll(SUPPORTED_TRACKING_APPS)
+
+        // Add apps that should show the overlay
+        appsToMonitor.addAll(displayOverlayApps)
+
+        return appsToMonitor
     }
 
     data class AttentionSpanVideoItem(

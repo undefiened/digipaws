@@ -173,6 +173,6 @@
     <string name="guide">Guide</string>
     <string name="go_back">Go back</string>
     <string name="global_whitelist">Global Whitelist</string>
-    <string name="global_whitelist_description">Apps in this list will be completely ignored by all DigiPaws services. Use this for security-sensitive apps like BankID that require no accessibility services to be active.</string>
+    <string name="global_whitelist_description">Only apps in this list will be monitored by DigiPaws services</string>
     <string name="select_whitelisted_apps">Select Whitelisted Apps</string>
 </resources>

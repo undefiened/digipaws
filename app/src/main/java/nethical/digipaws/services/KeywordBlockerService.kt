@@ -58,6 +58,7 @@ class KeywordBlockerService : BaseBlockingService() {
         setupBlockedWords()
         setupConfig()
         loadGlobalWhitelist()
+        updatePackageFilter()
 
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_BLOCKED_KEYWORD_LIST)
@@ -76,8 +77,14 @@ class KeywordBlockerService : BaseBlockingService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 INTENT_ACTION_REFRESH_BLOCKED_KEYWORD_LIST -> setupBlockedWords()
-                INTENT_ACTION_REFRESH_CONFIG -> setupConfig()
-                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> loadGlobalWhitelist()
+                INTENT_ACTION_REFRESH_CONFIG -> {
+                    setupConfig()
+                    updatePackageFilter()
+                }
+                INTENT_ACTION_REFRESH_GLOBAL_WHITELIST -> {
+                    loadGlobalWhitelist()
+                    updatePackageFilter()
+                }
             }
         }
     }
@@ -126,5 +133,19 @@ class KeywordBlockerService : BaseBlockingService() {
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(refreshReceiver)
+    }
+
+    override fun getPackagesToMonitor(): Set<String> {
+        val browsers = setOf(
+            "com.android.chrome",
+            "app.vanadium.browser",
+            "com.brave.browser",
+            "org.mozilla.firefox",
+            "com.opera.browser"
+        )
+
+        // If "search all text fields" is enabled, we might want to monitor more apps
+        // For now, just return browsers excluding ignored apps
+        return browsers.filter { !KbIgnoredApps.contains(it) }.toSet()
     }
 }
